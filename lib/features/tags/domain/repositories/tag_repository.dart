@@ -16,4 +16,10 @@ abstract class TagRepository {
 
   /// 删除标签
   Future<void> deleteTag(String id);
+
+  /// 按标签名称批量删除标签 (用于云同步传播删除)
+  Future<void> deleteTagsByNames(List<String> names);
+
+  /// 原子替换全部标签 (用于从云端覆盖恢复)
+  Future<void> replaceAllTags(List<Tag> tags);
 }

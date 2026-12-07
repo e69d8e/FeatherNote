@@ -6,11 +6,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/providers/database_provider.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_feedback.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/feather_color_picker.dart';
 import '../../../../core/widgets/feather_content_width.dart';
 import '../../domain/models/app_settings.dart';
@@ -19,6 +21,7 @@ import '../controllers/settings_controller.dart';
 import '../controllers/update_controller.dart';
 import '../widgets/app_update_dialog.dart';
 import '../../../notes/domain/models/note.dart';
+import '../../../sync/presentation/controllers/sync_controller.dart';
 import '../../../tags/domain/models/tag.dart';
 
 /// 设置中心页面
@@ -30,6 +33,7 @@ class SettingsScreen extends ConsumerWidget {
     final settings = ref.watch(settingsProvider);
     final settingsCtrl = ref.read(settingsProvider.notifier);
     final updateState = ref.watch(updateControllerProvider);
+    final syncState = ref.watch(syncControllerProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -137,6 +141,28 @@ class SettingsScreen extends ConsumerWidget {
             const Divider(height: 32),
             _buildSectionHeader(context, '数据管理与备份'),
 
+            // WebDAV 端到端加密同步与云端快照
+            ListTile(
+              leading: Icon(
+                syncState.config.isConfigured
+                    ? Icons.cloud_done_outlined
+                    : Icons.cloud_sync_outlined,
+                color: syncState.lastError != null
+                    ? Theme.of(context).colorScheme.error
+                    : null,
+              ),
+              title: const Text('WebDAV 加密同步与备份'),
+              subtitle: Text(_getSyncSubtitle(syncState)),
+              trailing: syncState.isBusy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.chevron_right_rounded),
+              onTap: () => context.push('/settings/webdav'),
+            ),
+
             // 导出 JSON 备份
             ListTile(
               leading: const Icon(Icons.cloud_download_outlined),
@@ -240,6 +266,18 @@ class SettingsScreen extends ConsumerWidget {
       NoteSortField.createdAt => '按创建时间 (倒序)',
       NoteSortField.title => '按标题字母顺序',
     };
+  }
+
+  String _getSyncSubtitle(SyncState syncState) {
+    if (syncState.isBusy) return '正在执行加密同步或备份…';
+    if (syncState.lastError != null) return '上次同步遇到问题，点击查看详情';
+    if (syncState.lastSyncedAt != null) {
+      return '已启用 · 上次同步 ${DateFormatter.formatRelative(syncState.lastSyncedAt!)}';
+    }
+    if (syncState.config.isConfigured) {
+      return '已配置 WebDAV · 点击立即同步或换机恢复';
+    }
+    return 'AES-256 端到端加密同步与云端快照，换机无忧';
   }
 
   void _showThemeModeDialog(

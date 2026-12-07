@@ -77,4 +77,38 @@ class DriftTagRepository implements TagRepository {
   Future<void> deleteTag(String id) async {
     await _db.deleteTag(id);
   }
+
+  @override
+  Future<void> deleteTagsByNames(List<String> names) async {
+    await _db.deleteTagsByNames(names);
+  }
+
+  @override
+  Future<void> replaceAllTags(List<Tag> tags) async {
+    final seenNames = <String>{};
+    final seenIds = <String>{};
+    final companions = <TagsTableCompanion>[];
+
+    for (final tag in tags) {
+      final name = tag.name.trim().replaceAll(',', '');
+      if (name.isEmpty || !seenNames.add(name)) continue;
+
+      var id = tag.id.trim();
+      if (id.isEmpty || !seenIds.add(id)) {
+        id = seenIds.add(name) ? name : _uuid.v4();
+        seenIds.add(id);
+      }
+
+      companions.add(
+        TagsTableCompanion(
+          id: Value(id),
+          name: Value(name),
+          color: Value(tag.color),
+          createdAt: Value(tag.createdAt),
+        ),
+      );
+    }
+
+    await _db.replaceAllTags(companions);
+  }
 }

@@ -208,10 +208,12 @@ class AppDatabase extends _$AppDatabase {
 
   /// 软删除笔记 (移入废纸篓)
   Future<int> softDeleteNote(String id) {
+    final now = DateTime.now();
     return (update(notesTable)..where((tbl) => tbl.id.equals(id))).write(
       NotesTableCompanion(
         isDeleted: const Value(true),
-        deletedAt: Value(DateTime.now()),
+        deletedAt: Value(now),
+        updatedAt: Value(now),
       ),
     );
   }
@@ -219,9 +221,10 @@ class AppDatabase extends _$AppDatabase {
   /// 从废纸篓恢复笔记
   Future<int> restoreNote(String id) {
     return (update(notesTable)..where((tbl) => tbl.id.equals(id))).write(
-      const NotesTableCompanion(
-        isDeleted: Value(false),
-        deletedAt: Value(null),
+      NotesTableCompanion(
+        isDeleted: const Value(false),
+        deletedAt: const Value(null),
+        updatedAt: Value(DateTime.now()),
       ),
     );
   }
@@ -271,6 +274,26 @@ class AppDatabase extends _$AppDatabase {
     return select(notesTable).get();
   }
 
+  /// 按 ID 批量永久删除笔记 (用于云端同步传播删除)
+  Future<int> deleteNotesByIds(List<String> ids) {
+    if (ids.isEmpty) return Future.value(0);
+    return (delete(notesTable)..where((tbl) => tbl.id.isIn(ids))).go();
+  }
+
+  /// 原子替换全部笔记 (用于从云端快照覆盖恢复)
+  Future<void> replaceAllNotes(List<NotesTableCompanion> notes) async {
+    await transaction(() async {
+      await delete(notesTable).go();
+      if (notes.isNotEmpty) {
+        await batch((b) {
+          for (final note in notes) {
+            b.insert(notesTable, note, mode: InsertMode.insertOrReplace);
+          }
+        });
+      }
+    });
+  }
+
   // ================= 标签相关操作 =================
 
   /// 监听所有标签列表
@@ -286,5 +309,25 @@ class AppDatabase extends _$AppDatabase {
   /// 删除标签
   Future<int> deleteTag(String id) {
     return (delete(tagsTable)..where((tbl) => tbl.id.equals(id))).go();
+  }
+
+  /// 按标签名称批量删除标签 (用于云端同步传播删除)
+  Future<int> deleteTagsByNames(List<String> names) {
+    if (names.isEmpty) return Future.value(0);
+    return (delete(tagsTable)..where((tbl) => tbl.name.isIn(names))).go();
+  }
+
+  /// 原子替换全部标签 (用于从云端快照覆盖恢复)
+  Future<void> replaceAllTags(List<TagsTableCompanion> tags) async {
+    await transaction(() async {
+      await delete(tagsTable).go();
+      if (tags.isNotEmpty) {
+        await batch((b) {
+          for (final tag in tags) {
+            b.insert(tagsTable, tag, mode: InsertMode.insertOrIgnore);
+          }
+        });
+      }
+    });
   }
 }

@@ -15,9 +15,16 @@ class _ParsedTodo {
   const _ParsedTodo(this.index, this.isCompleted, this.text);
 }
 
+/// 待办解析缓存条目：同时记录原正文，正文变化时自动失效重建
+class _CachedTodoParse {
+  final String content;
+  final List<_ParsedTodo> todos;
+  const _CachedTodoParse(this.content, this.todos);
+}
+
 /// 待办解析缓存：笔记内容不变时直接复用上次解析结果，
 /// 避免每次笔记流刷新都对全部笔记重新做正则扫描
-final _todoParseCache = <String, List<_ParsedTodo>>{};
+final _todoParseCache = <String, _CachedTodoParse>{};
 
 /// 从所有活跃笔记中解析提取出的全部待办清单项 Provider
 final allTodosProvider = Provider<List<TodoItem>>((ref) {
@@ -26,17 +33,22 @@ final allTodosProvider = Provider<List<TodoItem>>((ref) {
 
   final List<TodoItem> items = [];
   final usedIds = <String>{};
+  final activeIds = <String>{};
 
   for (final note in notes) {
+    activeIds.add(note.id);
     if (note.content.isEmpty) {
       _todoParseCache.remove(note.id);
       continue;
     }
 
-    var parsed = _todoParseCache[note.id];
-    if (parsed == null) {
+    final cached = _todoParseCache[note.id];
+    final List<_ParsedTodo> parsed;
+    if (cached != null && cached.content == note.content) {
+      parsed = cached.todos;
+    } else {
       parsed = _parseTodoLines(note.content);
-      _todoParseCache[note.id] = parsed;
+      _todoParseCache[note.id] = _CachedTodoParse(note.content, parsed);
     }
 
     for (final todo in parsed) {
@@ -63,6 +75,8 @@ final allTodosProvider = Provider<List<TodoItem>>((ref) {
       ));
     }
   }
+
+  _todoParseCache.removeWhere((id, _) => !activeIds.contains(id));
 
   return items;
 });

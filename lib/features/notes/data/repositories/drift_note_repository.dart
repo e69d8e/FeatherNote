@@ -166,4 +166,14 @@ class DriftNoteRepository implements NoteRepository {
       }
     });
   }
+
+  @override
+  Future<void> deleteNotesByIds(List<String> ids) async {
+    await _db.deleteNotesByIds(ids);
+  }
+
+  @override
+  Future<void> replaceAllNotes(List<Note> notes) async {
+    await _db.replaceAllNotes(notes.map((n) => n.toCompanion()).toList());
+  }
 }

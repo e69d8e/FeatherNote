@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/utils/app_feedback.dart';
+import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/feather_content_width.dart';
 import '../../../../core/widgets/feather_dialog_text_field.dart';
 import '../../../../core/widgets/feather_empty_state.dart';
@@ -13,6 +14,7 @@ import '../../../settings/domain/models/app_update_info.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../settings/presentation/controllers/update_controller.dart';
 import '../../../settings/presentation/widgets/app_update_dialog.dart';
+import '../../../sync/presentation/controllers/sync_controller.dart';
 import '../../../tags/domain/models/tag.dart';
 import '../../../tags/presentation/controllers/tags_controller.dart';
 import '../../../todos/presentation/controllers/todo_controller.dart';
@@ -46,13 +48,14 @@ class _NoteListScreenState extends ConsumerState<NoteListScreen>
         });
       }
     });
-    // 首帧渲染完成后再联网检查更新，避免拖慢冷启动
+    // 首帧渲染完成后再联网检查更新与静默同步，避免拖慢冷启动
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final autoCheckEnabled = ref.read(settingsProvider).autoCheckUpdate;
       ref
           .read(updateControllerProvider.notifier)
           .checkOnStartup(enabled: autoCheckEnabled);
+      ref.read(syncControllerProvider.notifier).syncOnStartup();
     });
   }
 
@@ -519,6 +522,15 @@ class _NoteListScreenState extends ConsumerState<NoteListScreen>
     final currentVersion = ref.watch(
       updateControllerProvider.select((s) => s.currentVersion),
     );
+    final syncConfigured = ref.watch(
+      syncControllerProvider.select((s) => s.config.isConfigured),
+    );
+    final lastSyncedAt = ref.watch(
+      syncControllerProvider.select((s) => s.lastSyncedAt),
+    );
+    final syncBusy = ref.watch(
+      syncControllerProvider.select((s) => s.isBusy),
+    );
 
     return Drawer(
       child: SafeArea(
@@ -614,6 +626,25 @@ class _NoteListScreenState extends ConsumerState<NoteListScreen>
               },
             ),
             const Divider(),
+            ListTile(
+              leading: Icon(
+                syncConfigured
+                    ? Icons.cloud_done_outlined
+                    : Icons.cloud_sync_outlined,
+              ),
+              title: const Text('WebDAV 加密同步'),
+              subtitle: syncBusy
+                  ? const Text('同步中…')
+                  : lastSyncedAt != null
+                      ? Text('上次同步：${DateFormatter.formatRelative(lastSyncedAt)}')
+                      : syncConfigured
+                          ? const Text('已配置')
+                          : null,
+              onTap: () {
+                Navigator.pop(context);
+                context.push('/settings/webdav');
+              },
+            ),
             ListTile(
               leading: const Icon(Icons.settings_outlined),
               title: const Text('设置与个性化'),

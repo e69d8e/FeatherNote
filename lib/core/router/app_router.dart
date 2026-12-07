@@ -7,6 +7,7 @@ import '../../features/notes/presentation/screens/note_search_screen.dart';
 import '../../features/archive_trash/presentation/screens/archive_screen.dart';
 import '../../features/archive_trash/presentation/screens/trash_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/sync/presentation/screens/webdav_sync_screen.dart';
 
 /// 全局路由 Provider
 final routerProvider = Provider<GoRouter>((ref) {
@@ -66,6 +67,13 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'settings',
             name: 'settings',
             builder: (context, state) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'webdav',
+                name: 'webdav_sync',
+                builder: (context, state) => const WebDavSyncScreen(),
+              ),
+            ],
           ),
         ],
       ),

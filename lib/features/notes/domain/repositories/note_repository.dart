@@ -55,4 +55,10 @@ abstract class NoteRepository {
 
   /// 批量导入笔记
   Future<void> importNotes(List<Note> notes);
+
+  /// 按 ID 批量永久删除笔记 (用于云同步传播删除)
+  Future<void> deleteNotesByIds(List<String> ids);
+
+  /// 原子替换全部笔记 (用于从云端覆盖恢复)
+  Future<void> replaceAllNotes(List<Note> notes);
 }

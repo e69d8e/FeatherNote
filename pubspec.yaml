@@ -51,6 +51,10 @@ dependencies:
   http: ^1.6.0
   package_info_plus: ^10.2.2
   url_launcher: ^6.3.3
+  cryptography: ^2.9.0
+  crypto: ^3.0.7
+  archive: ^4.7.1
+  xml: ^7.1.0
 
 dev_dependencies:
   flutter_test:
