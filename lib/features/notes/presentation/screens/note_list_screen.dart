@@ -376,7 +376,7 @@ class _NoteListScreenState extends ConsumerState<NoteListScreen>
     final tags = tagsAsync.valueOrNull ?? const <Tag>[];
 
     return SizedBox(
-      height: 36,
+      height: 48,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -424,6 +424,8 @@ class _NoteListScreenState extends ConsumerState<NoteListScreen>
       onTap: () => _showAddTagDialog(context, ref),
       borderRadius: BorderRadius.circular(20),
       child: Container(
+        height: 44,
+        alignment: Alignment.centerLeft,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
           border: Border.all(
@@ -528,9 +530,7 @@ class _NoteListScreenState extends ConsumerState<NoteListScreen>
     final lastSyncedAt = ref.watch(
       syncControllerProvider.select((s) => s.lastSyncedAt),
     );
-    final syncBusy = ref.watch(
-      syncControllerProvider.select((s) => s.isBusy),
-    );
+    final syncBusy = ref.watch(syncControllerProvider.select((s) => s.isBusy));
 
     return Drawer(
       child: SafeArea(
@@ -589,72 +589,79 @@ class _NoteListScreenState extends ConsumerState<NoteListScreen>
             ),
             const Divider(),
 
-            // 导航项
-            ListTile(
-              leading: const Icon(Icons.note_alt_outlined),
-              title: const Text('全部笔记'),
-              selected: _currentTabIndex == 0,
-              onTap: () {
-                Navigator.pop(context);
-                ref.read(tagsControllerProvider).selectTag(null);
-                _tabController.animateTo(0);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.checklist_rtl_rounded),
-              title: const Text('待办清单'),
-              selected: _currentTabIndex == 1,
-              onTap: () {
-                Navigator.pop(context);
-                _tabController.animateTo(1);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.archive_outlined),
-              title: const Text('归档箱'),
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/archive');
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.delete_outline_rounded),
-              title: const Text('废纸篓'),
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/trash');
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: Icon(
-                syncConfigured
-                    ? Icons.cloud_done_outlined
-                    : Icons.cloud_sync_outlined,
+            // 低高度或放大字体时导航项可滚动，底部版本信息保持可见
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.note_alt_outlined),
+                    title: const Text('全部笔记'),
+                    selected: _currentTabIndex == 0,
+                    onTap: () {
+                      Navigator.pop(context);
+                      ref.read(tagsControllerProvider).selectTag(null);
+                      _tabController.animateTo(0);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.checklist_rtl_rounded),
+                    title: const Text('待办清单'),
+                    selected: _currentTabIndex == 1,
+                    onTap: () {
+                      Navigator.pop(context);
+                      _tabController.animateTo(1);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.archive_outlined),
+                    title: const Text('归档箱'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.push('/archive');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.delete_outline_rounded),
+                    title: const Text('废纸篓'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.push('/trash');
+                    },
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: Icon(
+                      syncConfigured
+                          ? Icons.cloud_done_outlined
+                          : Icons.cloud_sync_outlined,
+                    ),
+                    title: const Text('WebDAV 加密同步'),
+                    subtitle: syncBusy
+                        ? const Text('同步中…')
+                        : lastSyncedAt != null
+                        ? Text(
+                            '上次同步：${DateFormatter.formatRelative(lastSyncedAt)}',
+                          )
+                        : syncConfigured
+                        ? const Text('已配置')
+                        : null,
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.push('/settings/webdav');
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.settings_outlined),
+                    title: const Text('设置与个性化'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      context.push('/settings');
+                    },
+                  ),
+                ],
               ),
-              title: const Text('WebDAV 加密同步'),
-              subtitle: syncBusy
-                  ? const Text('同步中…')
-                  : lastSyncedAt != null
-                      ? Text('上次同步：${DateFormatter.formatRelative(lastSyncedAt)}')
-                      : syncConfigured
-                          ? const Text('已配置')
-                          : null,
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/settings/webdav');
-              },
             ),
-            ListTile(
-              leading: const Icon(Icons.settings_outlined),
-              title: const Text('设置与个性化'),
-              onTap: () {
-                Navigator.pop(context);
-                context.push('/settings');
-              },
-            ),
-
-            const Spacer(),
             Padding(
               padding: const EdgeInsets.all(16.0),
               child: Text(

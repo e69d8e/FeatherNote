@@ -106,10 +106,10 @@ class FeatherSearchBar extends StatelessWidget {
                         tooltip: '清空搜索',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
-                          minWidth: 40,
-                          minHeight: 40,
+                          minWidth: 44,
+                          minHeight: 44,
                         ),
-                        visualDensity: VisualDensity.compact,
+                        visualDensity: VisualDensity.standard,
                         icon: Icon(
                           Icons.cancel_rounded,
                           size: 18,

@@ -39,51 +39,59 @@ class FeatherTagChip extends StatelessWidget {
         ? baseColor.withValues(alpha: 0.4)
         : Colors.transparent;
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: borderColor, width: 1),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '#$label',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  color: textColor,
-                  fontSize: 12,
+    return SizedBox(
+      height: 46,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            alignment: Alignment.centerLeft,
+            padding: EdgeInsets.only(
+              left: 10,
+              right: onDeleted == null ? 10 : 0,
+            ),
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: borderColor, width: 1),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '#$label',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: textColor,
+                    fontSize: 12,
+                  ),
                 ),
-              ),
-              if (onDeleted != null) ...[
-                const SizedBox(width: 4),
-                Semantics(
-                  button: true,
-                  label: '移除标签 $label',
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: InkResponse(
-                      onTap: onDeleted,
-                      radius: 12,
-                      child: Icon(
+                if (onDeleted != null) ...[
+                  const SizedBox(width: 4),
+                  Semantics(
+                    button: true,
+                    label: '移除标签 $label',
+                    child: IconButton(
+                      onPressed: onDeleted,
+                      tooltip: '移除标签 $label',
+                      constraints: const BoxConstraints(
+                        minWidth: 44,
+                        minHeight: 44,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
                         Icons.close_rounded,
                         size: 14,
                         color: textColor.withValues(alpha: 0.7),
                       ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

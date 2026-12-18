@@ -162,10 +162,10 @@ class NoteCard extends ConsumerWidget {
                         tooltip: '更多操作',
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
-                          minWidth: 36,
-                          minHeight: 36,
+                          minWidth: 44,
+                          minHeight: 44,
                         ),
-                        visualDensity: VisualDensity.compact,
+                        visualDensity: VisualDensity.standard,
                         icon: Icon(
                           Icons.more_horiz_rounded,
                           size: 18,

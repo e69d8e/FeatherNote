@@ -115,7 +115,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
         appBar: AppBar(
           backgroundColor: bgColor,
           scrolledUnderElevation: 0,
-          leadingWidth: 44,
+          leadingWidth: 48,
           titleSpacing: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
@@ -132,6 +132,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
 
     final screenWidth = MediaQuery.sizeOf(context).width;
     final showSplitView = screenWidth >= 1000 && !state.isPreviewMode;
+    final showShareAction = screenWidth >= 380;
 
     return PopScope(
       canPop: true,
@@ -145,7 +146,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
         appBar: AppBar(
           backgroundColor: bgColor,
           scrolledUnderElevation: 0,
-          leadingWidth: 44,
+          leadingWidth: 48,
           titleSpacing: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
@@ -185,7 +186,7 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
               ],
             ),
           ),
-          centerTitle: MediaQuery.sizeOf(context).width >= 380,
+          centerTitle: screenWidth >= 380,
           actions: [
             // 置顶按钮
             IconButton(
@@ -200,26 +201,24 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
               onPressed: () => notifier.togglePin(),
             ),
 
-            // 生成羽记书笺分享卡片
-            IconButton(
-              icon: const Icon(Icons.share_outlined, size: 22),
-              tooltip: '分享书笺卡片',
-              onPressed: () {
-                _flushPendingEdits();
-                NoteCardShareDialog.show(
-                  context,
-                  ref.read(noteEditProvider(widget.noteId)).note,
-                );
-              },
-            ),
+            // 窄屏将分享入口收入更多菜单，为模式切换保留空间
+            if (showShareAction)
+              IconButton(
+                icon: const Icon(Icons.share_outlined, size: 22),
+                tooltip: '分享书笺卡片',
+                onPressed: _showShareCard,
+              ),
 
-            // 更多操作 (字数统计/归档/删除)
+            // 更多操作 (分享/字数统计/归档/删除)
             PopupMenuButton<String>(
               icon: const Icon(Icons.more_vert_rounded),
               onSelected: (value) async {
                 _flushPendingEdits();
                 final fresh = ref.read(noteEditProvider(widget.noteId));
                 switch (value) {
+                  case 'share':
+                    _showShareCard();
+                    break;
                   case 'color':
                     _showColorPickerBottomSheet(
                       context,
@@ -248,6 +247,17 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
                 }
               },
               itemBuilder: (context) => [
+                if (!showShareAction)
+                  const PopupMenuItem(
+                    value: 'share',
+                    child: Row(
+                      children: [
+                        Icon(Icons.share_outlined, size: 18),
+                        SizedBox(width: 12),
+                        Text('分享书笺卡片'),
+                      ],
+                    ),
+                  ),
                 const PopupMenuItem(
                   value: 'color',
                   child: Row(
@@ -372,48 +382,54 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
       selected: isSelected,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? (isDark ? colorScheme.surfaceContainerHigh : Colors.white)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 14,
-                color: isSelected
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-              ),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            height: 44,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? (isDark ? colorScheme.surfaceContainerHigh : Colors.white)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 14,
                   color: isSelected
                       ? colorScheme.primary
                       : colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                  fontSize: 12,
                 ),
-              ),
-            ],
+                const SizedBox(width: 4),
+                Text(
+                  label,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: isSelected
+                        ? colorScheme.primary
+                        : colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -422,19 +438,30 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
 
   /// 底部字数状态与 Markdown 快捷工具栏
   Widget _buildEditorBottomBar(NoteEditState state) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _NoteStatusBar(
-          isSaving: state.isSaving,
-          saveFailed: state.saveFailed,
-          controller: _contentController,
-        ),
-        NoteEditorToolbar(
-          contentController: _contentController,
-          onContentChanged: _onTextChanged,
-        ),
-      ],
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _NoteStatusBar(
+            isSaving: state.isSaving,
+            saveFailed: state.saveFailed,
+            controller: _contentController,
+          ),
+          NoteEditorToolbar(
+            contentController: _contentController,
+            onContentChanged: _onTextChanged,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showShareCard() {
+    _flushPendingEdits();
+    NoteCardShareDialog.show(
+      context,
+      ref.read(noteEditProvider(widget.noteId)).note,
     );
   }
 
@@ -501,10 +528,8 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
                 onTap: () => _showAddTagToNoteDialog(context, notifier),
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: theme.colorScheme.outline.withValues(alpha: 0.3),
@@ -512,22 +537,27 @@ class _NoteEditScreenState extends ConsumerState<NoteEditScreen> {
                     ),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.add,
-                        size: 14,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '标签',
-                        style: theme.textTheme.bodySmall?.copyWith(
+                  child: Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.add,
+                          size: 14,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 4),
+                        Text(
+                          '标签',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

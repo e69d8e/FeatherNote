@@ -104,7 +104,11 @@ class _TodoListViewState extends ConsumerState<TodoListView> {
                       ),
                       IconButton(
                         icon: const Icon(Icons.arrow_upward_rounded, size: 20),
-                        visualDensity: VisualDensity.compact,
+                        tooltip: '保存待办',
+                        constraints: const BoxConstraints(
+                          minWidth: 44,
+                          minHeight: 44,
+                        ),
                         color: colorScheme.primary,
                         onPressed: _submitTodo,
                       ),
@@ -306,8 +310,8 @@ class _TodoListViewState extends ConsumerState<TodoListView> {
                           );
                         },
                         style: TextButton.styleFrom(
+                          minimumSize: const Size(64, 44),
                           padding: const EdgeInsets.symmetric(horizontal: 8),
-                          visualDensity: VisualDensity.compact,
                         ),
                         child: Text(
                           '清空已完成',
@@ -434,8 +438,8 @@ class _TodoListViewState extends ConsumerState<TodoListView> {
                         : '标记为已完成：${item.text}',
                     child: IconButton(
                       constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
+                        minWidth: 44,
+                        minHeight: 44,
                       ),
                       padding: EdgeInsets.zero,
                       icon: Icon(
@@ -449,7 +453,7 @@ class _TodoListViewState extends ConsumerState<TodoListView> {
                               ),
                         size: 22,
                       ),
-                      visualDensity: VisualDensity.compact,
+                      visualDensity: VisualDensity.standard,
                       onPressed: () {
                         runWithFeedback(
                           context,
@@ -514,8 +518,8 @@ class _TodoListViewState extends ConsumerState<TodoListView> {
                   // 删除小按钮
                   IconButton(
                     constraints: const BoxConstraints(
-                      minWidth: 36,
-                      minHeight: 36,
+                      minWidth: 44,
+                      minHeight: 44,
                     ),
                     padding: EdgeInsets.zero,
                     icon: Icon(
@@ -525,7 +529,7 @@ class _TodoListViewState extends ConsumerState<TodoListView> {
                         alpha: 0.4,
                       ),
                     ),
-                    visualDensity: VisualDensity.compact,
+                    visualDensity: VisualDensity.standard,
                     tooltip: '删除待办',
                     onPressed: () async {
                       final confirmed = await _confirmDeleteTodo(context, item);
